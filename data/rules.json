@@ -1,0 +1,78 @@
+[
+    {
+        "ruleId": "CP CD",
+        "type": "PRODUCT",
+        "status": "ACTIVE",
+        "maker": {
+            "user": "system_admin",
+            "date": "2023-01-01T00:00:00Z",
+            "comment": "Initial Seed Data"
+        },
+        "checker": {
+            "user": "system_auditor",
+            "date": "2023-01-01T00:00:00Z",
+            "comment": "Auto Approved for Production"
+        },
+        "logic": [
+            {
+                "parameter": "TRNUSAGE",
+                "condition": "Equal To",
+                "value": "SECURITY",
+                "operator": "AND",
+                "dataType": "String"
+            },
+            {
+                "parameter": "PRIM_SEC",
+                "condition": "Equal To",
+                "value": "S",
+                "operator": "AND",
+                "dataType": "String"
+            },
+            {
+                "parameter": "PL_INSTRUMENT",
+                "condition": "Begins with",
+                "value": "CP",
+                "operator": "OR",
+                "dataType": "String"
+            },
+            {
+                "parameter": "PL_INSTRUMENT",
+                "condition": "Begins with",
+                "value": "CD",
+                "operator": "SELECT",
+                "dataType": "String"
+            }
+        ]
+    },
+    {
+        "ruleId": "Check_101",
+        "type": "CHECK",
+        "status": "ACTIVE",
+        "maker": {
+            "user": "compliance_team",
+            "date": "2023-06-15T09:30:00Z",
+            "comment": "High Value Trade Check"
+        },
+        "checker": {
+            "user": "head_of_risk",
+            "date": "2023-06-15T10:00:00Z",
+            "comment": "Approved"
+        },
+        "logic": [
+            {
+                "parameter": "trndate",
+                "condition": "Less Than",
+                "value": "01-01-2023",
+                "operator": "AND",
+                "dataType": "Date"
+            },
+            {
+                "parameter": "nominal_0",
+                "condition": "Greater Than",
+                "value": "500",
+                "operator": "SELECT",
+                "dataType": "Number"
+            }
+        ]
+    }
+]

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Rule Engine</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eaeff2; margin: 0; padding: 20px; color: #333; }
+        .wrapper { max-width: 1200px; margin: 0 auto; background: #fff; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; }
+        
+        /* HEADER */
+        .header { background: #2c3e50; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; color: white; }
+        .role-switch select { padding: 5px; border-radius: 4px; border: none; font-weight: bold; color: #2c3e50; }
+
+        /* TABS */
+        .tabs { display: flex; background: #34495e; }
+        .tab-btn { flex: 1; padding: 15px; border: none; background: none; color: #bdc3c7; font-size: 15px; cursor: pointer; font-weight: 600; border-right: 1px solid #2c3e50; transition: all 0.2s; }
+        .tab-btn:hover { background: #3d566e; color: white; }
+        .tab-btn.active { background: #fff; color: #2c3e50; border-top: 4px solid #3498db; }
+        .content { padding: 25px; display: none; }
+        .content.active { display: block; }
+
+        /* DATA TABLES */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; background: white; border: 1px solid #eee; }
+        th, td { padding: 10px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; color: #555; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+        tr:hover { background: #f9f9f9; }
+        
+        /* STATUS BADGES */
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; display: inline-block; min-width: 60px; text-align: center; }
+        .bg-PENDING { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .bg-ACTIVE { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .bg-REJECTED { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        /* FORMS */
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: #666; }
+        input, select { padding: 8px; width: 100%; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; margin-bottom: 10px; }
+        .row { display: flex; gap: 10px; align-items: flex-end; }
+        .col { flex: 1; }
+        
+        /* DIFF VIEW */
+        .diff-container { display: flex; gap: 20px; margin-top: 10px; }
+        .diff-box { flex: 1; border: 1px solid #eee; padding: 0; border-radius: 4px; overflow: hidden; }
+        .diff-box h4 { margin: 0; padding: 10px; font-size: 13px; border-bottom: 1px solid #eee; }
+        .diff-content { padding: 10px; max-height: 300px; overflow-y: auto; }
+        
+        /* QUERY BLOCK */
+        .query-block { background: #2d3436; color: #a29bfe; padding: 15px; border-radius: 4px; font-family: monospace; font-size: 12px; white-space: pre-wrap; margin-top: 5px; border: 1px solid #000; }
+
+        /* BUTTONS */
+        button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 13px; }
+        .btn-primary { background: #3498db; color: white; } .btn-primary:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; color: white; } .btn-success:hover { background: #219150; }
+        .btn-danger { background: #e74c3c; color: white; } .btn-danger:hover { background: #c0392b; }
+        .btn-sec { background: #95a5a6; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="header">
+        <div><strong>Rule Engine v5.1</strong> (Fetch & Audit)</div>
+        <div class="role-switch">
+            User: 
+            <select id="currentUser" onchange="renderAll()">
+                <option value="Alice_Maker">Alice (Maker)</option>
+                <option value="Bob_Checker">Bob (Checker)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button id="btnRunner" class="tab-btn active" onclick="switchTab('tabRunner')">1. Runner</button>
+        <button id="btnMaker" class="tab-btn" onclick="switchTab('tabMaker')">2. Maker Dashboard</button>
+        <button id="btnChecker" class="tab-btn" onclick="switchTab('tabChecker')">3. Checker Dashboard</button>
+    </div>
+
+    <div id="tabRunner" class="content active">
+        <h3>Execute Rule</h3>
+        <div class="row">
+            <div class="col">
+                <label>Select Rule ID</label>
+                <select id="runRuleId">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+            <div class="col" style="flex:0 0 100px"><button class="btn-primary" onclick="runRule()" style="width:100%">Run</button></div>
+        </div>
+        
+        <div style="margin-top:20px;">
+            <label>Generated MongoDB Query ($expr)</label>
+            <div id="generatedQuery" class="query-block">// Query will appear here after run...</div>
+        </div>
+
+        <div id="runStats" style="margin-top:15px; font-weight:bold; color:#2c3e50;"></div>
+        <div style="overflow-x: auto; margin-top: 10px;">
+            <table id="resultTable">
+                <thead><tr><th>No Results</th></tr></thead>
+                <tbody><tr><td>Run a rule to see matches.</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tabMaker" class="content">
+        <h3>My Rules Repository</h3>
+        <div id="makerList">Loading...</div>
+        
+        <hr style="margin:25px 0; border:0; border-top:1px solid #eee;">
+        
+        <h3>Create / Edit Rule</h3>
+        <div class="row">
+            <div class="col">
+                <label>Rule ID</label>
+                <input list="ruleIdList" id="mRuleId" placeholder="Type ID..." autocomplete="off">
+                <datalist id="ruleIdList"></datalist>
+            </div>
+            <div class="col" style="flex:0 0 100px">
+                <label>&nbsp;</label>
+                <button class="btn-primary" onclick="fetchRuleForMaker()" style="width:100%">Load</button>
+            </div>
+            <div class="col">
+                <label>Type</label>
+                <select id="mType"><option>PRODUCT</option><option>CHECK</option></select>
+            </div>
+        </div>
+        
+        <label>Logic Conditions</label>
+        <div id="logicBuilder"></div>
+        <button onclick="addLogicRow()" class="btn-sec" style="margin-bottom:15px;">+ Add Condition</button>
+        
+        <div class="row">
+            <div class="col"><label>Comment</label><input id="mComment" placeholder="Reason for change..."></div>
+            <div class="col" style="flex:0 0 150px"><button class="btn-success" onclick="draftRule()" style="width:100%">Submit Draft</button></div>
+        </div>
+    </div>
+
+    <div id="tabChecker" class="content">
+        <h3>All Rules (Audit & Approval)</h3>
+        <div id="checkerList">Loading...</div>
+
+        <div id="reviewPanel" style="display:none; margin-top:20px; border-top:3px solid #3498db; padding-top:20px;">
+            <h3 style="color:#2c3e50">Reviewing: <span id="rId"></span> <span id="rStatusBadge" class="badge"></span></h3>
+            
+            <div class="diff-container">
+                <div class="diff-box" style="border-top: 3px solid #e74c3c;">
+                    <h4 style="background:#fff5f5; color:#c0392b">Old Logic (Active)</h4>
+                    <div id="tableOld" class="diff-content"></div>
+                </div>
+                
+                <div class="diff-box" style="border-top: 3px solid #27ae60;">
+                    <h4 style="background:#f0fff4; color:#219150">New Logic (Draft / Current)</h4>
+                    <div id="tableNew" class="diff-content"></div>
+                </div>
+            </div>
+
+            <div id="decisionButtons" class="row" style="margin-top:20px; background:#f8f9fa; padding:15px; border-radius:4px;">
+                <div class="col"><label>Checker Decision Comment</label><input id="cComment" placeholder="Approval notes..."></div>
+                <div class="col" style="flex:0 0 200px; display:flex; gap:10px;">
+                    <button class="btn-success" onclick="decide('APPROVE')" style="flex:1">Approve</button>
+                    <button class="btn-danger" onclick="decide('REJECT')" style="flex:1">Reject</button>
+                </div>
+            </div>
+            
+            <div id="readOnlyMsg" style="display:none; margin-top:20px; padding:15px; background:#eee; text-align:center; color:#555; font-style:italic;">
+                This rule is not pending approval. Read-only mode.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let fields = [];
+    
+    // --- INIT ---
+    window.onload = async () => {
+        fields = await(await fetch('/api/rules/fields')).json();
+        await refreshDropdowns();
+        renderAll();
+        addLogicRow();
+    };
+
+    async function refreshDropdowns() {
+        const ids = await(await fetch('/api/rules/ids')).json();
+        const runnerSelect = document.getElementById('runRuleId');
+        runnerSelect.innerHTML = `<option value="">-- Select Rule --</option>` + ids.map(id => `<option value="${id}">${id}</option>`).join('');
+        const datalist = document.getElementById('ruleIdList');
+        datalist.innerHTML = ids.map(id => `<option value="${id}">`).join('');
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.content').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).style.display = 'block';
+        const btnMap = { 'tabRunner': 'btnRunner', 'tabMaker': 'btnMaker', 'tabChecker': 'btnChecker' };
+        document.getElementById(btnMap[tabId]).classList.add('active');
+        renderAll();
+    }
+
+    async function renderAll() {
+        const rules = await(await fetch('/api/rules')).json();
+
+        // --- MAKER LIST ---
+        const makerHtml = `<table><thead><tr><th style="width:20%">Rule ID</th><th>Status</th><th>Type</th><th>Modified</th><th>Date</th></tr></thead><tbody>
+            ${rules.map(r => `<tr><td><strong>${r.ruleId}</strong></td><td><span class="badge bg-${r.status}">${r.status}</span></td><td>${r.type}</td><td>${r.maker?.user||'-'}</td><td>${r.maker?.date?new Date(r.maker.date).toLocaleDateString():'-'}</td></tr>`).join('')}
+        </tbody></table>`;
+        document.getElementById('makerList').innerHTML = makerHtml;
+
+        // --- CHECKER LIST (SHOW ALL) ---
+        // Sort: Pending first, then by date
+        rules.sort((a,b) => (a.status === 'PENDING' ? -1 : 1));
+
+        const checkerHtml = `<table><thead><tr><th style="width:20%">Rule ID</th><th>Status</th><th>Maker</th><th>Date</th><th>Action</th></tr></thead><tbody>
+            ${rules.map(r => {
+                const isPending = r.status === 'PENDING';
+                const rowStyle = isPending ? 'background:#fffbf0; font-weight:bold;' : '';
+                const btnText = isPending ? 'Review' : 'View';
+                const btnClass = isPending ? 'btn-primary' : 'btn-sec';
+                
+                return `<tr style="${rowStyle}">
+                    <td><strong>${r.ruleId}</strong></td>
+                    <td><span class="badge bg-${r.status}">${r.status}</span></td>
+                    <td>${r.maker.user}</td>
+                    <td>${new Date(r.maker.date).toLocaleDateString()}</td>
+                    <td><button class="${btnClass}" style="padding:4px 8px; font-size:11px;" onclick="loadReview('${r.ruleId}', '${r.status}')">${btnText}</button></td>
+                </tr>`;
+            }).join('')}
+        </tbody></table>`;
+        document.getElementById('checkerList').innerHTML = checkerHtml;
+    }
+
+    // --- MAKER: FETCH RULE ---
+    async function fetchRuleForMaker() {
+        const id = document.getElementById('mRuleId').value;
+        if(!id) return alert("Please enter a Rule ID to load.");
+
+        const res = await fetch(`/api/rules/${id}`);
+        if(res.status === 404) return alert("Rule not found.");
+        
+        const r = await res.json();
+        
+        // Populate Form
+        document.getElementById('mType').value = r.type || 'PRODUCT';
+        document.getElementById('mComment').value = "Updating existing rule...";
+        
+        // Populate Logic
+        document.getElementById('logicBuilder').innerHTML = ''; // Clear existing
+        if(r.logic && r.logic.length > 0) {
+            r.logic.forEach(l => addLogicRow(l)); // Pass data to helper
+        } else {
+            addLogicRow();
+        }
+    }
+
+    function addLogicRow(data = null) {
+        const div = document.createElement('div'); div.className = 'row logic-row';
+        
+        // If data exists, pre-select values. Otherwise defaults.
+        const v = data || { parameter: fields[0], condition: 'Equal To', value: '', operator: 'AND' };
+
+        div.innerHTML = `
+            <div class="col"><select class="f">${fields.map(f=>`<option ${f===v.parameter?'selected':''}>${f}</option>`).join('')}</select></div>
+            <div class="col"><select class="c">
+                ${['Equal To','Contains','Greater Than','Less Than','Begins with'].map(c=>`<option ${c===v.condition?'selected':''}>${c}</option>`).join('')}
+            </select></div>
+            <div class="col"><input class="v" placeholder="Value" value="${v.value}"></div>
+            <div class="col" style="flex:0.5"><select class="o">
+                ${['AND','OR','SELECT'].map(o=>`<option ${o===v.operator?'selected':''}>${o}</option>`).join('')}
+            </select></div>
+            <button onclick="this.parentElement.remove()" style="background:#ddd; color:#333;">×</button>
+        `;
+        document.getElementById('logicBuilder').appendChild(div);
+    }
+
+    // --- CHECKER: REVIEW ---
+    async function loadReview(id, status) {
+        const r = await(await fetch(`/api/rules/${id}`)).json();
+        document.getElementById('rId').innerText = id;
+        document.getElementById('rStatusBadge').className = `badge bg-${status}`;
+        document.getElementById('rStatusBadge').innerText = status;
+
+        // Render Tables
+        const renderLogic = (l) => l && l.length ? `<table style="margin:0"><thead><tr><th>Fld</th><th>Op</th><th>Val</th></tr></thead><tbody>${l.map(x=>`<tr><td>${x.parameter}</td><td>${x.condition}</td><td>${x.value}</td></tr>`).join('')}</tbody></table>` : '<div style="padding:10px;color:#999">Empty</div>';
+        
+        document.getElementById('tableOld').innerHTML = renderLogic(r.previous_logic);
+        document.getElementById('tableNew').innerHTML = renderLogic(r.logic);
+        
+        // Toggle Buttons vs Read Only
+        if(status === 'PENDING') {
+            document.getElementById('decisionButtons').style.display = 'flex';
+            document.getElementById('readOnlyMsg').style.display = 'none';
+        } else {
+            document.getElementById('decisionButtons').style.display = 'none';
+            document.getElementById('readOnlyMsg').style.display = 'block';
+        }
+
+        document.getElementById('reviewPanel').style.display = 'block';
+        document.getElementById('reviewPanel').scrollIntoView({behavior:'smooth'});
+    }
+
+    // ... (rest of draftRule, decide, runRule functions remain same) ...
+    async function draftRule() {
+        const logic = [...document.querySelectorAll('.logic-row')].map(r => ({
+            parameter: r.querySelector('.f').value, condition: r.querySelector('.c').value,
+            value: r.querySelector('.v').value, dataType: 'String', operator: r.querySelector('.o').value
+        }));
+        
+        const res = await fetch('/api/workflow/draft', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                ruleId: document.getElementById('mRuleId').value,
+                type: document.getElementById('mType').value,
+                logic,
+                user: document.getElementById('currentUser').value,
+                comment: document.getElementById('mComment').value
+            })
+        });
+
+        const json = await res.json();
+        if(res.status === 409) alert("⚠️ " + json.error);
+        else if(json.error) alert("❌ " + json.error);
+        else { alert("✅ " + json.message); renderAll(); refreshDropdowns(); }
+    }
+
+    async function decide(d) {
+        const res = await fetch('/api/workflow/decision', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                ruleId: document.getElementById('rId').innerText,
+                decision: d,
+                user: document.getElementById('currentUser').value,
+                comment: document.getElementById('cComment').value
+            })
+        });
+        const json = await res.json();
+        if(json.error) alert(json.error);
+        else { alert(json.message); document.getElementById('reviewPanel').style.display = 'none'; renderAll(); }
+    }
+
+    async function runRule() {
+        const ruleId = document.getElementById('runRuleId').value;
+        if(!ruleId) return alert("Select rule");
+        const res = await fetch('/api/evaluate', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ ruleId })
+        });
+        const d = await res.json();
+        if(d.error) return alert(d.error);
+
+        document.getElementById('generatedQuery').innerText = JSON.stringify(d.generatedQuery, null, 2);
+        document.getElementById('runStats').innerText = `Matches: ${d.matchCount}`;
+        
+        if(d.matches.length) {
+            const k = Object.keys(d.matches[0]).filter(x=>x!=='_id');
+            document.getElementById('resultTable').innerHTML = `<thead><tr>${k.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${d.matches.map(r=>`<tr>${k.map(c=>`<td>${r[c]}</td>`).join('')}</tr>`).join('')}</tbody>`;
+        } else document.getElementById('resultTable').innerHTML = '';
+    }
+</script>
+</body>
+</html>

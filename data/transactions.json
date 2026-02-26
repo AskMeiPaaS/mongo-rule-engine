@@ -1,0 +1,34 @@
+[
+    {
+        "cntnb": 24413477,
+        "trnusage": "SECURITY",
+        "prim_sec": "PRIM_SEC",
+        "pl_instrument": "USD/INR",
+        "nominal_0": 250000,
+        "trndate": "2017-05-12T00:00:00Z"
+    },
+    {
+        "cntnb": 24413478,
+        "trnusage": "SECURITY",
+        "prim_sec": "S",
+        "pl_instrument": "CP",
+        "nominal_0": 250000,
+        "trndate": "2017-05-12T00:00:00Z"
+    },
+    {
+        "cntnb": 24413479,
+        "trnusage": "SECURITY",
+        "prim_sec": "S",
+        "pl_instrument": "CD",
+        "nominal_0": 250000,
+        "trndate": "2017-05-12T00:00:00Z"
+    },
+    {
+        "cntnb": 99999999,
+        "trnusage": "FAIL",
+        "prim_sec": "N",
+        "pl_instrument": "FAIL",
+        "nominal_0": 100,
+        "trndate": "2025-01-01T00:00:00Z"
+    }
+]

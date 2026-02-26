@@ -1,0 +1,47 @@
+[
+    {
+        "uiCondition": "Equal To",
+        "mongoOp": "$eq",
+        "category": "comparison"
+    },
+    {
+        "uiCondition": "Not Equal To",
+        "mongoOp": "$ne",
+        "category": "comparison"
+    },
+    {
+        "uiCondition": "Greater Than",
+        "mongoOp": "$gt",
+        "category": "comparison"
+    },
+    {
+        "uiCondition": "Less Than",
+        "mongoOp": "$lt",
+        "category": "comparison"
+    },
+    {
+        "uiCondition": "Greater Than and Equal To",
+        "mongoOp": "$gte",
+        "category": "comparison"
+    },
+    {
+        "uiCondition": "Less Than and Equal To",
+        "mongoOp": "$lte",
+        "category": "comparison"
+    },
+    {
+        "uiCondition": "Contains",
+        "mongoOp": "$regexMatch",
+        "category": "regex_contains"
+    },
+    {
+        "uiCondition": "Does not contain",
+        "mongoOp": "$regexMatch",
+        "category": "regex_not_contains"
+    },
+    {
+        "uiCondition": "Begins with",
+        "mongoOp": "$regexMatch",
+        "category": "regex_starts_with"
+    }
+]
