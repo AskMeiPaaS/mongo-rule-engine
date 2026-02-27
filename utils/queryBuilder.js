@@ -1,3 +1,5 @@
+//rule translator that takes the rules from the frontend and converts them into a native MongoDB query using the operator mappings from the database
+
 const { getDB } = require('../config/db');
 
 const buildNativeQuery = async (rules) => {
@@ -9,7 +11,7 @@ const buildNativeQuery = async (rules) => {
     const operators = await db.collection('OperatorMappings').find({ uiCondition: { $in: conditions } }).toArray();
     const opMap = new Map();
     operators.forEach(op => opMap.set(op.uiCondition, op));
-
+// takes the rules and converts them into a native MongoDB query using the operator mappings from the database -- output is the mongodb query
     for (const r of rules) {
         const field = "$" + r.parameter.toLowerCase();
         let value = r.value;
